@@ -1,125 +1,43 @@
+#include <AccelStepper.h>
 
-#define DIR 12
-#define STEP 13
+#define REVOLUCOES         50   // número de revoluções desejadas
+#define PASSOS_POR_REV  200    // NEMA 17 padrão (1,8°/passo)
+#define MICROPASSO      2      // 1/2 passo
 
-// ===== CONFIGURACOES =====
+// ===== PINOS =====
+/*
+#define M0_PIN    26
+#define M1_PIN    27
+#define M2_PIN    14
+#define STEP_PIN  13
+#define DIR_PIN   12
+*/
 
-// Velocidades em RPM
-const float velocidadeInicialRPM = 60.0;
-const float velocidadeMaximaRPM = 320.0;
+#define M0_PIN    21
+#define M1_PIN    19
+#define M2_PIN    18
+#define STEP_PIN  22
+#define DIR_PIN   23
 
-// Tempos em segundos
-const float tempoAceleracao = 1.5;
-const float tempoVelocidadeMaxima = 3.0;
-const float tempoDesaceleracao = 1.5;
-const float tempoParado = 1.0;
-
-// Motor NEMA17 e DRV8825
-const int passosPorVolta = 200;
-const int microstepping = 32;
-
-// ===== CALCULO DA VELOCIDADE =====
-
-float calcularRPM(float tempo) {
-
-  // Aceleracao
-  if (tempo < tempoAceleracao) {
-    float progresso = tempo / tempoAceleracao;
-
-    return velocidadeInicialRPM +
-      (velocidadeMaximaRPM - velocidadeInicialRPM)
-      * progresso;
-  }
-
-  // Velocidade maxima constante
-  if (tempo < tempoAceleracao +
-              tempoVelocidadeMaxima) {
-    return velocidadeMaximaRPM;
-  }
-
-  // Desaceleracao
-  float tempoDecorrido = tempo -
-    tempoAceleracao - tempoVelocidadeMaxima;
-
-  float progresso = tempoDecorrido /
-    tempoDesaceleracao;
-
-  return velocidadeMaximaRPM -
-    (velocidadeMaximaRPM - velocidadeInicialRPM)
-    * progresso;
-}
-
-// ===== CONTROLE DO MOTOR =====
-
-void girar(bool sentido) {
-
-  digitalWrite(DIR, sentido);
-  digitalWrite(STEP, LOW);
-
-  delayMicroseconds(10);
-
-  float tempoTotal =
-    tempoAceleracao +
-    tempoVelocidadeMaxima +
-    tempoDesaceleracao;
-
-  unsigned long duracao =
-    (unsigned long)(tempoTotal * 1000000.0);
-
-  unsigned long inicio = micros();
-  unsigned long proximoPulso = inicio;
-
-  while ((unsigned long)(micros() - inicio)
-          < duracao) {
-
-    unsigned long agora = micros();
-
-    if ((long)(agora - proximoPulso) >= 0) {
-
-      float tempo =
-        (agora - inicio) / 1000000.0;
-
-      float rpm = calcularRPM(tempo);
-
-      float frequencia =
-        rpm * passosPorVolta *
-        microstepping / 60.0;
-
-      unsigned long intervalo =
-        (unsigned long)(1000000.0 / frequencia);
-
-      // Pulso STEP
-      digitalWrite(STEP, HIGH);
-      delayMicroseconds(3);
-      digitalWrite(STEP, LOW);
-
-      proximoPulso = agora + intervalo;
-    }
-  }
-}
-
-// ===== INICIALIZACAO =====
+AccelStepper motor(AccelStepper::DRIVER, STEP_PIN, DIR_PIN);
 
 void setup() {
-  pinMode(DIR, OUTPUT);
-  pinMode(STEP, OUTPUT);
+  // Modo 1/2 passo no DRV8824: M0 = 1, M1 = 0, M2 = 0
+  pinMode(M0_PIN, OUTPUT);
+  pinMode(M1_PIN, OUTPUT);
+  pinMode(M2_PIN, OUTPUT);
+  digitalWrite(M0_PIN, HIGH);
+  digitalWrite(M1_PIN, LOW);
+  digitalWrite(M2_PIN, LOW);
 
-  digitalWrite(STEP, LOW);
+  motor.setMinPulseWidth(2);    // DRV8824 exige pulso STEP de pelo menos 1,9 µs
+  motor.setMaxSpeed(800);       // passos/s (= 2 rev/s em 1/2 passo)
+  motor.setAcceleration(400);   // passos/s²
+
+  long passosTotais = (long)REVOLUCOES * PASSOS_POR_REV * MICROPASSO;
+  motor.moveTo(passosTotais);   // sinal negativo inverte o sentido
 }
 
-// ===== CICLO PRINCIPAL =====
-
 void loop() {
-
-  // Gira no primeiro sentido
-  girar(HIGH);
-
-  // Pausa
-  delay((unsigned long)(tempoParado * 1000));
-
-  // Gira no sentido contrario
-  girar(LOW);
-
-  // Pausa
-  delay((unsigned long)(tempoParado * 1000));
+  motor.run();  // não bloqueia; para sozinho ao chegar no alvo
 }
