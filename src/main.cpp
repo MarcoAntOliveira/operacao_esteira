@@ -11,46 +11,34 @@
 
 #include <uxr/client/profile/transport/custom/custom_transport.h>
 
-extern "C" {
-bool platformio_transport_open(struct uxrCustomTransport * transport);
-bool platformio_transport_close(struct uxrCustomTransport * transport);
-size_t platformio_transport_write(
-    struct uxrCustomTransport * transport,
-    const uint8_t * buf,
-    size_t len,
-    uint8_t * errcode);
+// extern "C" {
+// bool platformio_transport_open(struct uxrCustomTransport * transport);
+// bool platformio_transport_close(struct uxrCustomTransport * transport);
+// size_t platformio_transport_write(
+//     struct uxrCustomTransport * transport,
+//     const uint8_t * buf,
+//     size_t len,
+//     uint8_t * errcode);
 
-size_t platformio_transport_read(
-    struct uxrCustomTransport * transport,
-    uint8_t * buf,
-    size_t len,
-    int timeout,
-    uint8_t * errcode);
-}
-
-//=========================
-// WiFi AP
-//=========================
-
-const char *ap_ssid = "esteira";
-const char *ap_password = "12345678";
-
-IPAddress agent_ip(192,168,4,2);
-size_t agent_port = 8888;
+// size_t platformio_transport_read(
+//     struct uxrCustomTransport * transport,
+//     uint8_t * buf,
+//     size_t len,
+//     int timeout,
+//     uint8_t * errcode);
+// }
 
 // //=========================
-// // Motor
+// // WiFi AP
 // //=========================
 
-// #define IN1 13
-// #define IN2 12
-// #define IN3 27
-// #define IN4 26
-// #define ENA 14
+// const char *ap_ssid = "esteira";
+// const char *ap_password = "12345678";
 
-// #define PWM_CHANNEL     0
-// #define PWM_FREQ        5000
-// #define PWM_RESOLUTION  8
+// IPAddress agent_ip(192,168,4,2);
+// size_t agent_port = 8888;
+
+
 
 int velocidade = 150;
 
@@ -113,14 +101,15 @@ void error_loop()
 
 enum EstadoEsteira
 {
-    aguardandoPeca,
-    movendoMeio,
-    movendoFim,
-    paraEsteira,
-    processaUr
+    AGUARDA,
+    VALIDA,
+    AVANCA,
+    DESACELERA,
+    POSICIONA,
+    PRONTO,
 };
 
-EstadoEsteira estado = aguardandoPeca;
+EstadoEsteira estado = AGUARDA;
 
 // unsigned long ultimaTroca = 0;
 
@@ -136,24 +125,24 @@ void subscription_callback(const void *msgin)
 
     switch(estado)
     {
-        case aguardandoPeca:
+        case AGUARDA:
         //nesta etapa a esteira está parada , e aguarda a chegada de 
         //uma peça , quando o sensor entra em  nivel alto , ele transiciona 
         //de estado
-            if(msg->data == 0) estado = movendoMeio;
+            if(msg->data == 0) estado = VALIDA;
             break;
-        case movendoMeio:
+        case VALIDA:
         // 
-            if(msg->data == 1) estado = movendoFim;
+            if(msg->data == 1) estado = AVANCA;
             break;
-        case movendoFim:
-            if(msg->data == -1) estado = paraEsteira;
+        case AVANCA:
+            if(msg->data == -1) estado = DESACELERA;
             break;
-        case paraEsteira:
-            if(msg->data == 0) estado = processaUr;
+        case DESACELERA:
+            if(msg->data == 0) estado = POSICIONA;
             break;
-        case processaUr:
-            if(msg->data == 2) estado = aguardandoPeca;
+        case POSICIONA:
+            if(msg->data == 2) estado = PRONTO;
             break;
     }
 }

@@ -13,24 +13,25 @@ Este repositorio visa impementar a operação a esteira usando uma maquina de es
 
 ### estados
 
-1. *aguardando* nesse estado a esteira aguarda peça
-2. *aceleração da esteira* o motor  começa a acelerar
-3. *velocidade de cruzeiro* o motor mantemm velocidade constante até
-até o nivel alto do sensor.
-4. *desaceleração da esteira* motor commeça a desacelerar até parar
-5. *aguarda UR* sensor de  fim de curso em nivel alto. 
+1. *aguarda* nesse estado a esteira aguarda peça
+2. *valida* confere sensores
+3. *avança* pulsos em velocidade cruzeiro
+4. *desacelera* rampa de step
+
+5. *posiciona* d atingida
+5. *pronto* sensor de  fim de curso em nivel alto. 
 
 
 ```mermaid
    stateDiagram-v2
-    [*] --> AguardandoPeca
-    AguardandoPeca --> MovendoAteMeio: capacitivo (sim)
+    [*] -->aguarda
+   aguarda -->valida: capacitivo (sim)
 
-    MovendoAteMeio --> MovendoAteFim: encoder (Sim)
+   valida --> avança: encoder (Sim)
 
-    MovendoAteFim --> ParaEsteira: fim de curso (Sim)
+    avança --> desacelera: fim de curso (Sim)
 
-    ParaEsteira --> ProcessandoUR: Esteira Parada
+    desacelera --> posiciona: Esteira Parada
     
-    ProcessandoUR --> AguardandoPeca: UR Concluido / Fim de Ciclo  
+    posiciona --> pronto: UR Concluido / Fim de Ciclo  
 ```
