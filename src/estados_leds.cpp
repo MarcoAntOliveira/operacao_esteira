@@ -6,12 +6,12 @@
 //  Baseado no codigo que funcionou (pinos 21/19/18/22/23, 1/2 passo)
 // =====================================================================
 
-// ===== PINOS (os mesmos do codigo que funcionou) =====
-#define M0_PIN    21
-#define M1_PIN    19
-#define M2_PIN    18
-#define STEP_PIN  22
-#define DIR_PIN   23
+// // ===== PINOS (os mesmos do codigo que funcionou) =====
+// #define M0_PIN    21
+// #define M1_PIN    19
+// #define M2_PIN    18
+// #define STEP_PIN  22
+// #define DIR_PIN   23
 
 // ===== LEDS DE ESTADO (um LED por estado) =====
 // Cada LED: GPIO -> resistor 220~330 ohm -> LED (anodo) -> GND (catodo)
